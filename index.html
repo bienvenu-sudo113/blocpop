@@ -8,7 +8,10 @@
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"))</script>
 <title>BlocPop – Puzzle de blocs gratuit</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="BlocPop : le puzzle de blocs addictif. Pose les pièces, complète les lignes, enchaîne les combos et partage ton score !">
+<meta name="description" content="BlocPop : le puzzle de blocs addictif. Pose les pièces, enchaîne les combos et défie tes amis !">
+<meta property="og:title" content="BlocPop – Puzzle de blocs">
+<meta property="og:description" content="Pose les blocs, enchaîne les combos et défie tes amis !">
+<meta property="og:image" content="https://bienvenu-sudo113.github.io/blocpop/icon-512.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0e2a2f;color:#fff6e0;font-family:"Arial Rounded MT Bold","Nunito","Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -17,10 +20,14 @@ html,body{margin:0;height:100%;background:#0e2a2f;color:#fff6e0;font-family:"Ari
 .bar b{font-size:30px;line-height:1}
 .bar span{font-size:12px;opacity:.65;display:block;margin-bottom:2px}
 .bar div:last-child{text-align:right}
+.mid{display:flex;gap:6px;align-items:center}
+.mid button{width:auto;margin:0;padding:6px 10px;font-size:18px;background:#fff6e022;color:#fff6e0;border-radius:10px}
+select{background:#fff6e022;color:#fff6e0;border:0;border-radius:10px;padding:8px;font:inherit;font-size:14px}
+option{color:#000}
 .ad{width:100%;min-height:50px;max-height:100px;display:flex;align-items:center;justify-content:center;border:1px dashed #fff6e044;border-radius:8px;color:#fff6e066;font-size:12px;margin-bottom:8px;overflow:hidden}
 canvas{touch-action:none;border-radius:16px;background:#15393f}
 #ov{position:fixed;inset:0;background:#07181cdd;display:flex;align-items:center;justify-content:center;padding:20px}
-.box{background:#1d4a52;border-radius:24px;padding:22px;width:100%;max-width:340px;text-align:center}
+.box{background:#1d4a52;border-radius:24px;padding:22px;width:100%;max-width:340px;max-height:100%;overflow:auto;text-align:center}
 .box .ad{margin-bottom:20px}
 h1{margin:0 0 6px;font-size:40px;color:#ffd23f;letter-spacing:-1px}
 p{margin:0 0 8px;opacity:.85}
@@ -32,23 +39,26 @@ button:focus-visible{outline:3px solid #fff6e0;outline-offset:2px}
 </head>
 <body>
 <div id="app">
-  <div class="bar"><div><span>Score</span><b id="sc">0</b></div><div><span>Record</span><b id="bs">0</b></div></div>
+  <div class="bar">
+    <div><span data-i="sc"></span><b id="sc">0</b></div>
+    <div class="mid"><button id="mt" aria-label="Son">🔊</button><select id="lg" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="ar">العربية</option><option value="sw">Kiswahili</option></select></div>
+    <div><span data-i="rec"></span><b id="bs">0</b></div>
+  </div>
   <div class="ad" id="adTop" data-slot="top">Espace publicitaire</div>
   <canvas id="c"></canvas>
 </div>
 <div id="ov"><div class="box">
   <div class="ad" data-slot="end">Espace publicitaire</div>
   <h1 id="tt">BlocPop</h1>
-  <p id="st">Pose les blocs, complète les lignes, enchaîne les combos.</p>
-  <button id="bPlay">Jouer</button>
-  <button id="bDaily" class="b2">Défi du jour</button>
-  <button id="bShare" class="b3" style="display:none">Partager mon score</button>
+  <p id="st"></p>
+  <button id="bPlay"></button>
+  <button id="bDaily" class="b2" data-i="daily"></button>
+  <button id="bCont" class="b2" data-i="cont" style="display:none"></button>
+  <button id="bShare" class="b3" data-i="share" style="display:none"></button>
 </div></div>
 
 <script>
-/* ===== PUBLICITÉ GOOGLE ADSENSE =====
-   1) Héberge ce fichier sur TON domaine (AdSense refuse les pages sans site validé).
-   2) Colle ton identifiant éditeur et tes blocs d’annonces ci-dessous. */
+/* PUB ADSENSE : héberge ce fichier sur TON domaine, puis remplis ces 2 lignes */
 const ADSENSE_CLIENT = "";              // ex. "ca-pub-1234567890123456"
 const AD_SLOTS = { top: "", end: "" };  // ex. { top: "1234567890", end: "0987654321" }
 
@@ -69,6 +79,16 @@ function initAds(){
   });
 }
 
+/* ===== LANGUES ===== */
+const T = {
+fr:{tag:"Pose, complète, enchaîne !",play:"Jouer",daily:"Défi du jour",again:"Rejouer",share:"Défier un ami",over:"Plus de place !",sc:"Score",rec:"Record",cont:"Continuer (1 fois)",tuto:"Glisse une pièce sur la grille",ch:"Défi : bats {n} points !",combo:"Combo x",dbl:"Double !",ok:"Bien joué !",msg:"🧩 J’ai fait {n} points sur BlocPop ! Tu peux me battre ?"},
+en:{tag:"Place, clear, chain!",play:"Play",daily:"Daily challenge",again:"Play again",share:"Challenge a friend",over:"No more room!",sc:"Score",rec:"Best",cont:"Continue (once)",tuto:"Drag a piece onto the grid",ch:"Challenge: beat {n} points!",combo:"Combo x",dbl:"Double!",ok:"Nice!",msg:"🧩 I scored {n} points on BlocPop! Can you beat me?"},
+es:{tag:"¡Coloca, completa, encadena!",play:"Jugar",daily:"Reto del día",again:"Jugar de nuevo",share:"Retar a un amigo",over:"¡Sin espacio!",sc:"Puntos",rec:"Récord",cont:"Continuar (1 vez)",tuto:"Arrastra una pieza a la cuadrícula",ch:"Reto: ¡supera {n} puntos!",combo:"Combo x",dbl:"¡Doble!",ok:"¡Bien!",msg:"🧩 ¡Hice {n} puntos en BlocPop! ¿Puedes superarme?"},
+pt:{tag:"Encaixe, complete, encadeie!",play:"Jogar",daily:"Desafio do dia",again:"Jogar de novo",share:"Desafiar um amigo",over:"Sem espaço!",sc:"Pontos",rec:"Recorde",cont:"Continuar (1 vez)",tuto:"Arraste uma peça para a grade",ch:"Desafio: supere {n} pontos!",combo:"Combo x",dbl:"Duplo!",ok:"Boa!",msg:"🧩 Fiz {n} pontos no BlocPop! Consegue me superar?"},
+ar:{tag:"ضع، أكمل، تابع!",play:"العب",daily:"تحدي اليوم",again:"العب مرة أخرى",share:"تحدَّ صديقًا",over:"لا مكان!",sc:"النقاط",rec:"الرقم القياسي",cont:"تابع (مرة واحدة)",tuto:"اسحب قطعة إلى الشبكة",ch:"التحدي: تجاوز {n} نقطة!",combo:"كومبو x",dbl:"مضاعف!",ok:"أحسنت!",msg:"🧩 حققت {n} نقطة في BlocPop! هل تستطيع التغلب عليّ؟"},
+sw:{tag:"Weka, kamilisha, endelea!",play:"Cheza",daily:"Changamoto ya leo",again:"Cheza tena",share:"Mpe rafiki changamoto",over:"Hakuna nafasi!",sc:"Alama",rec:"Rekodi",cont:"Endelea (mara 1)",tuto:"Buruta kipande kwenye gridi",ch:"Changamoto: shinda alama {n}!",combo:"Combo x",dbl:"Mbili!",ok:"Safi!",msg:"🧩 Nimepata alama {n} kwenye BlocPop! Unaweza kunishinda?"}
+};
+
 /* ===== JEU ===== */
 const N = 8, COLS = ["#ff6b57","#ffd23f","#3ddc97","#4cc9f0","#9b5de5","#ff9f43"];
 const SH = [
@@ -84,9 +104,10 @@ const SH = [
 ];
 const cv = document.getElementById("c"), g = cv.getContext("2d");
 const $ = id => document.getElementById(id);
-let cell, W, H, dpr, grid, pieces, score = 0, best = 0, combo = 0, rng = Math.random, mode = "classic";
-let over = true, drag = null, parts = [], msg = "", msgT = 0, ac;
-try{ best = +localStorage.getItem("bp_best") || 0; }catch(e){}
+let L, cell, W, H, dpr, grid, pieces, score = 0, best = 0, combo = 0, mode = "classic", base = 0, setIdx = 0, budget = 0;
+let over = true, drag = null, parts = [], msg = "", msgT = 0, shake = 0, ac, muted = false, usedC = false, won = false, view = "start", tuto = true;
+const ch = +new URLSearchParams(location.search).get("c") || 0;
+try{ best = +localStorage.getItem("bp_best") || 0; muted = localStorage.getItem("bp_m") === "1"; tuto = !localStorage.getItem("bp_t"); }catch(e){}
 
 function resize(){
   const top = document.querySelector(".bar").offsetHeight + $("adTop").offsetHeight + 24;
@@ -96,8 +117,23 @@ function resize(){
 }
 addEventListener("resize", resize);
 
+function tr(){
+  document.querySelectorAll("[data-i]").forEach(e => e.textContent = L[e.dataset.i]);
+  const o = view === "over";
+  $("tt").textContent = o ? L.over : "BlocPop";
+  $("st").textContent = o ? L.sc + " : " + score + " – " + L.rec + " : " + best : (ch ? L.ch.replace("{n}", ch) : L.tag);
+  $("bPlay").textContent = o ? L.again : L.play;
+}
+function setLang(l){
+  L = T[l]; $("lg").value = l;
+  try{ localStorage.setItem("bp_l", l); }catch(e){}
+  document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+  tr();
+}
+
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function beep(f){
+  if(muted) return;
   try{
     ac = ac || new AudioContext();
     const o = ac.createOscillator(), v = ac.createGain();
@@ -108,59 +144,88 @@ function beep(f){
 }
 const vib = n => { try{ navigator.vibrate && navigator.vibrate(n); }catch(e){} };
 
-function newPieces(){ pieces = [0,1,2].map(() => ({ s: SH[rng() * SH.length | 0], c: rng() * COLS.length | 0, u: false })); }
 function dim(s){ return [Math.max(...s.map(p => p[1])) + 1, Math.max(...s.map(p => p[0])) + 1]; }
-function fits(s, r, c){ return s.every(([y,x]) => { const a = r + y, b = c + x; return a >= 0 && b >= 0 && a < N && b < N && !grid[a][b]; }); }
-function canMove(){
-  return pieces.some(p => !p.u && (() => { for(let r = 0; r < N; r++) for(let c = 0; c < N; c++) if(fits(p.s, r, c)) return true; return false; })());
+function fitsG(gr, s, r, c){ return s.every(([y,x]) => { const a = r + y, b = c + x; return a >= 0 && b >= 0 && a < N && b < N && !gr[a][b]; }); }
+function fits(s, r, c){ return fitsG(grid, s, r, c); }
+function any(s){ for(let r = 0; r < N; r++) for(let c = 0; c < N; c++) if(fits(s, r, c)) return true; return false; }
+function canMove(){ return pieces.some(p => !p.u && any(p.s)); }
+
+/* Simule un coup (pose + lignes complètes effacées) */
+function sim(gr, s, r, c){
+  const n = gr.map(w => w.slice());
+  s.forEach(([y,x]) => n[r + y][c + x] = 1);
+  const R = [], C = [];
+  for(let i = 0; i < N; i++){ if(n[i].every(v => v)) R.push(i); if(n.every(w => w[i])) C.push(i); }
+  R.forEach(i => n[i].fill(0)); C.forEach(j => n.forEach(w => w[j] = 0));
+  return n;
+}
+/* Vrai s'il existe un ordre et des places pour poser toutes les pièces */
+function solv(gr, ps){
+  if(!ps.length || --budget < 0) return true;
+  for(let i = 0; i < ps.length; i++){
+    const rest = ps.filter((_, k) => k !== i), s = ps[i].s;
+    for(let r = 0; r < N; r++) for(let c = 0; c < N; c++)
+      if(fitsG(gr, s, r, c) && solv(sim(gr, s, r, c), rest)) return true;
+  }
+  return false;
+}
+function gen(a){
+  const r = mulberry(base + setIdx * 1009 + a * 37);
+  return [0,1,2].map(() => ({ s: SH[r() * SH.length | 0], c: r() * COLS.length | 0, u: false }));
+}
+function newPieces(){
+  let pick = null, bn = -1;
+  for(let a = 0; a < 30; a++){
+    const p = gen(a); budget = 2500;
+    if(solv(grid, p)){ pick = p; break; }
+    const n = p.filter(q => any(q.s)).length;
+    if(n > bn){ bn = n; pick = p; }
+  }
+  pieces = pick; setIdx++;
 }
 function hud(){ $("sc").textContent = score; $("bs").textContent = Math.max(best, score); }
 
 function start(m){
   mode = m; const d = new Date();
-  rng = m === "daily" ? mulberry(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) : Math.random;
+  base = m === "daily" ? d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() : Math.random() * 1e9 | 0;
   grid = Array.from({length: N}, () => Array(N).fill(0));
-  score = 0; combo = 0; over = false; parts = []; newPieces(); hud();
-  $("ov").style.display = "none";
+  score = 0; combo = 0; over = false; parts = []; usedC = false; won = false; setIdx = 0; view = "start";
+  newPieces(); hud(); $("ov").style.display = "none";
 }
 
 function burst(c, r, col){
-  for(let i = 0; i < 5; i++) parts.push({ x: (c + .5) * cell, y: (r + .5) * cell, vx: (Math.random() - .5) * 6, vy: (Math.random() - .7) * 6, l: 1, col });
+  for(let i = 0; i < 4 + combo * 2; i++) parts.push({ x: (c + .5) * cell, y: (r + .5) * cell, vx: (Math.random() - .5) * 6, vy: (Math.random() - .7) * 6, l: 1, col });
 }
 
 function place(p, r, c){
   p.s.forEach(([y,x]) => grid[r + y][c + x] = p.c + 1);
   score += p.s.length; p.u = true;
-  const rows = [], cols = [];
-  for(let i = 0; i < N; i++){
-    if(grid[i].every(v => v)) rows.push(i);
-    if(grid.every(rw => rw[i])) cols.push(i);
-  }
-  const n = rows.length + cols.length;
+  if(tuto){ tuto = false; try{ localStorage.setItem("bp_t", "1"); }catch(e){} }
+  const R = [], C = [];
+  for(let i = 0; i < N; i++){ if(grid[i].every(v => v)) R.push(i); if(grid.every(w => w[i])) C.push(i); }
+  const n = R.length + C.length;
   if(n){
     combo++; score += n * n * 10 * combo;
-    const kill = new Set();
-    rows.forEach(r => { for(let c = 0; c < N; c++) kill.add(r * N + c); });
-    cols.forEach(c => { for(let r = 0; r < N; r++) kill.add(r * N + c); });
-    kill.forEach(k => { const r = k / N | 0, c = k % N; burst(c, r, COLS[grid[r][c] - 1]); grid[r][c] = 0; });
-    msg = combo > 1 ? "Combo x" + combo + " !" : (n > 1 ? "Double !" : "Bien joué !"); msgT = 60;
-    beep(480 + combo * 90); vib(30);
+    const k = new Set();
+    R.forEach(a => { for(let b = 0; b < N; b++) k.add(a * N + b); });
+    C.forEach(b => { for(let a = 0; a < N; a++) k.add(a * N + b); });
+    k.forEach(v => { const a = v / N | 0, b = v % N; burst(b, a, COLS[grid[a][b] - 1]); grid[a][b] = 0; });
+    msg = combo > 1 ? L.combo + combo + " !" : (n > 1 ? L.dbl : L.ok); msgT = 60;
+    shake = Math.min(14, n * 4 + combo * 2); beep(480 + combo * 90); vib(30);
   }else{ combo = 0; beep(300); vib(8); }
+  if(ch && !won && score >= ch){ won = true; msg = "🏆 " + L.ok; msgT = 90; }
   if(pieces.every(q => q.u)) newPieces();
   hud();
   if(!canMove()) endGame();
 }
 
-function show(t, s, share){
-  $("tt").textContent = t; $("st").textContent = s;
-  $("bShare").style.display = share ? "block" : "none"; $("bShare").textContent = "Partager mon score";
-  $("bPlay").textContent = share ? "Rejouer" : "Jouer";
-  $("ov").style.display = "flex";
-}
 function endGame(){
   over = true;
   if(score > best){ best = score; try{ localStorage.setItem("bp_best", best); }catch(e){} }
-  setTimeout(() => show("Plus de place !", "Score : " + score + " – Record : " + best, true), 600);
+  setTimeout(() => {
+    view = "over"; $("bShare").style.display = "block"; $("bCont").style.display = usedC ? "none" : "block";
+    tr(); $("ov").style.display = "flex";
+  }, 600);
 }
 
 function rr(x, y, w, h, r, col){ g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }
@@ -176,12 +241,21 @@ function snap(){
 
 function loop(){
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if(shake > 0){ g.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake--; }
   if(grid){
     for(let r = 0; r < N; r++) for(let c = 0; c < N; c++)
       rr(c * cell + 1, r * cell + 1, cell - 2, cell - 2, cell * .2, grid[r][c] ? COLS[grid[r][c] - 1] : "#1d4a52");
     if(drag){
       const [r, c] = snap(), p = pieces[drag.i];
-      if(fits(p.s, r, c)) drawPiece(p, c * cell, r * cell, cell, .4);
+      if(fits(p.s, r, c)){
+        drawPiece(p, c * cell, r * cell, cell, .4);
+        const t = grid.map(w => w.slice()); p.s.forEach(([y,x]) => t[r + y][c + x] = 1);
+        g.fillStyle = "#ffffff40";
+        for(let i = 0; i < N; i++){
+          if(t[i].every(v => v)) g.fillRect(0, i * cell, W, cell);
+          if(t.every(w => w[i])) g.fillRect(i * cell, 0, cell, N * cell);
+        }
+      }
     }
     pieces.forEach((p, i) => {
       if(p.u || (drag && drag.i === i)) return;
@@ -192,13 +266,19 @@ function loop(){
       const [pw, ph] = dim(pieces[drag.i].s);
       drawPiece(pieces[drag.i], drag.x - pw * cell / 2, drag.y - cell * 2.3 - ph * cell / 2, cell, 1);
     }
+    if(tuto && !over && !drag){
+      const k = (Date.now() % 2000) / 2000, x0 = W / 6, y0 = N * cell + cell * 1.6, x1 = W / 2, y1 = cell * 4;
+      g.textAlign = "center"; g.fillStyle = "#fff6e0";
+      g.font = cell * .8 + "px system-ui,sans-serif"; g.fillText("👆", x0 + (x1 - x0) * k, y0 + (y1 - y0) * k);
+      g.font = "bold " + cell * .55 + "px system-ui,sans-serif"; g.fillText(L.tuto, W / 2, cell * 2.2);
+    }
   }
   parts = parts.filter(p => p.l > 0);
   parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .3; p.l -= .03; g.globalAlpha = Math.max(p.l, 0); g.fillStyle = p.col; g.fillRect(p.x, p.y, cell * .2, cell * .2); });
   g.globalAlpha = 1;
   if(msgT > 0){
     msgT--; g.globalAlpha = Math.min(1, msgT / 20); g.fillStyle = "#fff6e0";
-    g.font = "bold " + cell * .9 + "px 'Arial Rounded MT Bold',system-ui,sans-serif"; g.textAlign = "center";
+    g.font = "bold " + cell * .9 + "px system-ui,sans-serif"; g.textAlign = "center";
     g.fillText(msg, W / 2, cell * 4.2); g.globalAlpha = 1;
   }
   requestAnimationFrame(loop);
@@ -225,15 +305,31 @@ cv.onpointercancel = () => { drag = null; };
 
 $("bPlay").onclick = () => start("classic");
 $("bDaily").onclick = () => start("daily");
+$("bCont").onclick = () => {
+  usedC = true;
+  grid.map((w, i) => [w.filter(v => v).length, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(([, i]) => {
+    for(let c = 0; c < N; c++){ if(grid[i][c]) burst(c, i, COLS[grid[i][c] - 1]); grid[i][c] = 0; }
+  });
+  newPieces(); over = false; view = "start"; $("ov").style.display = "none";
+};
 $("bShare").onclick = async () => {
-  const t = "🧩 J’ai fait " + score + " points" + (mode === "daily" ? " au Défi du jour" : "") + " sur BlocPop ! Tu peux me battre ?";
+  const u = location.origin + location.pathname + "?c=" + score, t = L.msg.replace("{n}", score);
   try{
-    if(navigator.share) await navigator.share({ text: t, url: location.href });
-    else{ await navigator.clipboard.writeText(t + " " + location.href); $("bShare").textContent = "Copié ✔"; }
+    if(navigator.share) await navigator.share({ text: t, url: u });
+    else open("https://wa.me/?text=" + encodeURIComponent(t + " " + u));
   }catch(e){}
 };
+$("mt").onclick = () => {
+  muted = !muted; $("mt").textContent = muted ? "🔇" : "🔊";
+  try{ localStorage.setItem("bp_m", muted ? "1" : "0"); }catch(e){}
+};
+$("lg").onchange = e => setLang(e.target.value);
 
+let sl = ""; try{ sl = localStorage.getItem("bp_l") || ""; }catch(e){}
+const nl = (navigator.language || "fr").slice(0, 2);
+$("mt").textContent = muted ? "🔇" : "🔊";
+setLang(T[sl] ? sl : (T[nl] ? nl : "en"));
 resize(); hud(); initAds(); loop();
 </script>
 </body>
-  </html>
+    </html>
